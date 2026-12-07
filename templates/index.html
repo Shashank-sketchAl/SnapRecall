@@ -15,32 +15,102 @@
 
 <body>
 
-    <header>
-        <h1>SnapRecall</h1>
-        <p>Your screenshots. Searchable by meaning.</p>
-    </header>
+<header>
+    <h1>SnapRecall</h1>
+    <p>Your screenshots. Searchable by meaning.</p>
+</header>
 
-    <main>
-        <section class="hero">
-            <h2>Never lose an important screenshot again.</h2>
+<main>
+    <section class="hero">
+        <h2>Your personal screenshot library</h2>
+        <p>Upload screenshots and keep them organized locally.</p>
+    </section>
 
-            <p>
-                Upload your screenshots and find them later
-                using the information you remember.
-            </p>
+    <section class="upload-section">
+        <h2>Upload a screenshot</h2>
 
-            <div class="upload-box">
-                <h3>Screenshot Intelligence</h3>
-                <p>Upload and organize your screenshots here.</p>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <p>{{ message }}</p>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-                <button disabled>Upload feature coming next</button>
+        <form
+            action="{{ url_for('upload_screenshot') }}"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+            <input
+                type="file"
+                name="screenshot"
+                accept=".png,.jpg,.jpeg,.webp"
+                required
+            >
+
+            <button type="submit">Upload Screenshot</button>
+        </form>
+
+        <p class="hint">Supported formats: PNG, JPG, JPEG, WEBP · Max 10 MB</p>
+    </section>
+
+    <section class="gallery-section">
+        <h2>Your Gallery</h2>
+
+        {% if screenshots %}
+            <div class="gallery">
+                {% for screenshot in screenshots %}
+                    <article class="image-card">
+
+                        <img
+                            src="{{ url_for(
+                                'uploaded_image',
+                                filename=screenshot['filename']
+                            ) }}"
+                            alt="{{ screenshot['original_name'] }}"
+                        >
+
+                        <div class="image-info">
+                            <p class="filename">
+                                {{ screenshot['original_name'] }}
+                            </p>
+
+                            <p class="date">
+                                {{ screenshot['uploaded_at'] }}
+                            </p>
+
+                            <form
+                                action="{{ url_for(
+                                    'delete_image',
+                                    image_id=screenshot['id']
+                                ) }}"
+                                method="POST"
+                                onsubmit="return confirm('Delete this screenshot?');"
+                            >
+                                <button class="delete-button" type="submit">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+
+                    </article>
+                {% endfor %}
             </div>
-        </section>
-    </main>
+        {% else %}
+            <div class="empty-state">
+                <p>No screenshots uploaded yet.</p>
+                <p>Your uploaded images will appear here.</p>
+            </div>
+        {% endif %}
+    </section>
+</main>
 
-    <footer>
-        <p>SnapRecall · Built with Python and Flask</p>
-    </footer>
+<footer>
+    <p>SnapRecall · Built with Python and Flask</p>
+</footer>
 
 </body>
 </html>
