@@ -1,0 +1,22 @@
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+.env
+
+# User screenshots and private data
+uploads/
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated ML files
+models/
+*.joblib
+*.pkl
+
+# Editor files
+.vscode/
