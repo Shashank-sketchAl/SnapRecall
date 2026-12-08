@@ -59,6 +59,28 @@
 
     <section class="gallery-section">
         <h2>Your Gallery</h2>
+        <form action="{{ url_for('home') }}" method="GET" class="search-form">
+    <input
+        type="text"
+        name="q"
+        placeholder="Search screenshots by text..."
+        value="{{ query }}"
+    >
+
+    <button type="submit">Search</button>
+
+    {% if query %}
+        <a href="{{ url_for('home') }}" class="clear-search">
+            Clear
+        </a>
+    {% endif %}
+</form>
+
+{% if query %}
+    <p class="search-status">
+        Search results for: <strong>{{ query }}</strong>
+    </p>
+{% endif %}
 
         {% if screenshots %}
             <div class="gallery">
@@ -81,6 +103,21 @@
                             <p class="date">
                                 {{ screenshot['uploaded_at'] }}
                             </p>
+
+<div class="ocr-result">
+    <h4>Extracted Text</h4>
+
+    {% if screenshot['ocr_status'] == 'completed' %}
+        {% if screenshot['extracted_text'] %}
+            <p>{{ screenshot['extracted_text'] }}</p>
+        {% else %}
+            <p class="muted">No readable text found.</p>
+        {% endif %}
+    {% else %}
+        <p class="muted">OCR could not process this image.</p>
+    {% endif %}
+</div>
+
 
                             <form
                                 action="{{ url_for(

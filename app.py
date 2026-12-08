@@ -11,7 +11,10 @@ from flask import (
     flash,
     send_from_directory,
 )
+
 from werkzeug.utils import secure_filename
+
+from ml.ocr_engine import extract_text
 
 from database.db import (
     initialize_database,
@@ -19,11 +22,18 @@ from database.db import (
     get_all_screenshots,
     get_screenshot_by_id,
     delete_screenshot,
+    search_screenshots,
 )
+
+
+# --------------------------------------------------
+# Flask application configuration
+# --------------------------------------------------
 
 app = Flask(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
+
 UPLOAD_FOLDER = BASE_DIR / "uploads" / "screenshots"
 
 app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
@@ -35,6 +45,10 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
 
 
+# --------------------------------------------------
+# Helper function
+# --------------------------------------------------
+
 def allowed_file(filename):
     return (
         "." in filename
@@ -43,11 +57,29 @@ def allowed_file(filename):
     )
 
 
+# --------------------------------------------------
+# Homepage and search
+# --------------------------------------------------
+
 @app.route("/")
 def home():
-    screenshots = get_all_screenshots()
-    return render_template("index.html", screenshots=screenshots)
+    query = request.args.get("q", "").strip()
 
+    if query:
+        screenshots = search_screenshots(query)
+    else:
+        screenshots = get_all_screenshots()
+
+    return render_template(
+        "index.html",
+        screenshots=screenshots,
+        query=query,
+    )
+
+
+# --------------------------------------------------
+# Upload screenshot and extract text
+# --------------------------------------------------
 
 @app.route("/upload", methods=["POST"])
 def upload_screenshot():
@@ -68,28 +100,61 @@ def upload_screenshot():
         return redirect(url_for("home"))
 
     extension = original_name.rsplit(".", 1)[1].lower()
+
     unique_filename = f"{uuid4().hex}.{extension}"
 
     save_path = UPLOAD_FOLDER / unique_filename
+
+    # Save screenshot locally.
     file.save(save_path)
 
+    # Extract text using OCR.
     try:
-        add_screenshot(unique_filename, original_name)
+        extracted_text = extract_text(save_path)
+        ocr_status = "completed"
+
+    except Exception as error:
+        print(f"OCR failed: {error}")
+
+        extracted_text = ""
+        ocr_status = "failed"
+
+    # Store screenshot details in SQLite.
+    try:
+        add_screenshot(
+            unique_filename,
+            original_name,
+            extracted_text,
+            ocr_status,
+        )
+
     except Exception:
         save_path.unlink(missing_ok=True)
         raise
 
-    flash("Screenshot uploaded successfully!")
+    if ocr_status == "completed":
+        flash("Screenshot uploaded and text extracted!")
+    else:
+        flash("Screenshot uploaded, but OCR could not read it.")
+
     return redirect(url_for("home"))
 
+
+# --------------------------------------------------
+# Display uploaded images
+# --------------------------------------------------
 
 @app.route("/images/<filename>")
 def uploaded_image(filename):
     return send_from_directory(
         app.config["UPLOAD_FOLDER"],
-        filename
+        filename,
     )
 
+
+# --------------------------------------------------
+# Delete screenshot
+# --------------------------------------------------
 
 @app.route("/delete/<int:image_id>", methods=["POST"])
 def delete_image(image_id):
@@ -101,20 +166,31 @@ def delete_image(image_id):
 
     image_path = UPLOAD_FOLDER / screenshot["filename"]
 
+    # Delete database record.
     delete_screenshot(image_id)
 
+    # Delete image file.
     if image_path.is_file():
         image_path.unlink()
 
     flash("Screenshot deleted.")
+
     return redirect(url_for("home"))
 
+
+# --------------------------------------------------
+# Handle file size error
+# --------------------------------------------------
 
 @app.errorhandler(413)
 def file_too_large(error):
     flash("Image is too large. Maximum size is 10 MB.")
     return redirect(url_for("home"))
 
+
+# --------------------------------------------------
+# Start application
+# --------------------------------------------------
 
 if __name__ == "__main__":
     initialize_database()
