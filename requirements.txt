@@ -1,2 +1,6 @@
 Flask
+Werkzeug
 easyocr
+sentence-transformers
+scikit-learn
+numpy

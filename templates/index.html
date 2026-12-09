@@ -1,11 +1,16 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>SnapRecall | Screenshot Intelligence</title>
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>SnapRecall | Screenshot Memory</title>
 
     <link
         rel="stylesheet"
@@ -15,139 +20,348 @@
 
 <body>
 
-<header>
-    <h1>SnapRecall</h1>
-    <p>Your screenshots. Searchable by meaning.</p>
-</header>
+    <!-- Header -->
+    <header class="header">
 
-<main>
-    <section class="hero">
-        <h2>Your personal screenshot library</h2>
-        <p>Upload screenshots and keep them organized locally.</p>
-    </section>
+        <div class="container">
 
-    <section class="upload-section">
-        <h2>Upload a screenshot</h2>
+            <h1>SnapRecall</h1>
 
+            <p>Your personal screenshot memory</p>
+
+        </div>
+
+    </header>
+
+
+    <main class="container">
+
+
+        <!-- Flash Messages -->
         {% with messages = get_flashed_messages() %}
+
             {% if messages %}
-                <div class="messages">
+
+                <div class="flash-messages">
+
                     {% for message in messages %}
-                        <p>{{ message }}</p>
+
+                        <p class="flash-message">
+                            {{ message }}
+                        </p>
+
                     {% endfor %}
+
                 </div>
+
             {% endif %}
+
         {% endwith %}
 
-        <form
-            action="{{ url_for('upload_screenshot') }}"
-            method="POST"
-            enctype="multipart/form-data"
-        >
-            <input
-                type="file"
-                name="screenshot"
-                accept=".png,.jpg,.jpeg,.webp"
-                required
+
+        <!-- Upload Screenshot -->
+        <section class="upload-section">
+
+            <h2>Save a Screenshot</h2>
+
+            <form
+                action="{{ url_for('upload_screenshot') }}"
+                method="POST"
+                enctype="multipart/form-data"
             >
 
-            <button type="submit">Upload Screenshot</button>
-        </form>
+                <input
+                    type="file"
+                    name="screenshot"
+                    accept=".png,.jpg,.jpeg,.webp"
+                    required
+                >
 
-        <p class="hint">Supported formats: PNG, JPG, JPEG, WEBP · Max 10 MB</p>
-    </section>
+                <button type="submit">
+                    Upload Screenshot
+                </button>
 
-    <section class="gallery-section">
-        <h2>Your Gallery</h2>
-        <form action="{{ url_for('home') }}" method="GET" class="search-form">
-    <input
-        type="text"
-        name="q"
-        placeholder="Search screenshots by text..."
-        value="{{ query }}"
-    >
+            </form>
 
-    <button type="submit">Search</button>
+            <p class="help-text">
+                Supported formats: PNG, JPG, JPEG, WEBP.
+                Maximum size: 10 MB.
+            </p>
 
-    {% if query %}
-        <a href="{{ url_for('home') }}" class="clear-search">
-            Clear
-        </a>
-    {% endif %}
-</form>
-
-{% if query %}
-    <p class="search-status">
-        Search results for: <strong>{{ query }}</strong>
-    </p>
-{% endif %}
-
-        {% if screenshots %}
-            <div class="gallery">
-                {% for screenshot in screenshots %}
-                    <article class="image-card">
-
-                        <img
-                            src="{{ url_for(
-                                'uploaded_image',
-                                filename=screenshot['filename']
-                            ) }}"
-                            alt="{{ screenshot['original_name'] }}"
-                        >
-
-                        <div class="image-info">
-                            <p class="filename">
-                                {{ screenshot['original_name'] }}
-                            </p>
-
-                            <p class="date">
-                                {{ screenshot['uploaded_at'] }}
-                            </p>
-
-<div class="ocr-result">
-    <h4>Extracted Text</h4>
-
-    {% if screenshot['ocr_status'] == 'completed' %}
-        {% if screenshot['extracted_text'] %}
-            <p>{{ screenshot['extracted_text'] }}</p>
-        {% else %}
-            <p class="muted">No readable text found.</p>
-        {% endif %}
-    {% else %}
-        <p class="muted">OCR could not process this image.</p>
-    {% endif %}
-</div>
+        </section>
 
 
-                            <form
-                                action="{{ url_for(
-                                    'delete_image',
-                                    image_id=screenshot['id']
+        <!-- Search Screenshots -->
+        <section class="search-section">
+
+            <h2>Find Your Screenshots</h2>
+
+            <form
+                action="{{ url_for('home') }}"
+                method="GET"
+                class="search-form"
+            >
+
+                <input
+                    type="text"
+                    name="q"
+                    placeholder="Try: Python errors, study plan..."
+                    value="{{ query }}"
+                    required
+                >
+
+                <select name="mode">
+
+                    <option
+                        value="keyword"
+                        {% if mode == 'keyword' %}selected{% endif %}
+                    >
+                        Keyword Search
+                    </option>
+
+                    <option
+                        value="semantic"
+                        {% if mode == 'semantic' %}selected{% endif %}
+                    >
+                        Semantic Search
+                    </option>
+
+                </select>
+
+                <button type="submit">
+                    Search
+                </button>
+
+                {% if query %}
+
+                    <a
+                        href="{{ url_for('home') }}"
+                        class="clear-search"
+                    >
+                        Clear
+                    </a>
+
+                {% endif %}
+
+            </form>
+
+
+            <!-- Search Information -->
+            {% if query %}
+
+                <p class="search-info">
+
+                    {% if mode == 'semantic' %}
+
+                        Showing the most relevant screenshots for:
+
+                    {% else %}
+
+                        Showing keyword matches for:
+
+                    {% endif %}
+
+                    <strong>{{ query }}</strong>
+
+                </p>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- Screenshot Gallery -->
+        <section class="gallery-section">
+
+            <h2>
+
+                {% if query %}
+
+                    Search Results
+
+                {% else %}
+
+                    Your Saved Screenshots
+
+                {% endif %}
+
+            </h2>
+
+
+            <!-- Results Found -->
+            {% if screenshots %}
+
+                <div class="screenshot-grid">
+
+                    {% for screenshot in screenshots %}
+
+                        <article class="screenshot-card">
+
+
+                            <!-- Screenshot Image -->
+                            <img
+                                src="{{ url_for(
+                                    'uploaded_image',
+                                    filename=screenshot['filename']
                                 ) }}"
-                                method="POST"
-                                onsubmit="return confirm('Delete this screenshot?');"
+                                alt="{{ screenshot['original_name'] }}"
+                                class="screenshot-image"
                             >
-                                <button class="delete-button" type="submit">
-                                    Delete
-                                </button>
-                            </form>
-                        </div>
 
-                    </article>
-                {% endfor %}
-            </div>
-        {% else %}
-            <div class="empty-state">
-                <p>No screenshots uploaded yet.</p>
-                <p>Your uploaded images will appear here.</p>
-            </div>
-        {% endif %}
-    </section>
-</main>
 
-<footer>
-    <p>SnapRecall · Built with Python and Flask</p>
-</footer>
+                            <div class="screenshot-details">
+
+
+                                <!-- Filename -->
+                                <h3>
+                                    {{ screenshot['original_name'] }}
+                                </h3>
+
+
+                                <!-- Upload Date -->
+                                <p class="date">
+
+                                    Uploaded:
+
+                                    {{ screenshot['uploaded_at'] }}
+
+                                </p>
+
+
+                                <!-- Semantic Similarity Score -->
+                                {% if mode == 'semantic' and screenshot['similarity_score'] is defined %}
+
+                                    <p class="similarity-score">
+
+                                        Similarity score:
+
+                                        {{ screenshot['similarity_score'] }}
+
+                                    </p>
+
+                                {% endif %}
+
+
+                                <!-- OCR Text -->
+                                <details>
+
+                                    <summary>
+                                        Extracted Text
+                                    </summary>
+
+                                    <div class="ocr-text">
+
+                                        {% if screenshot['extracted_text'] %}
+
+                                            <pre>{{ screenshot['extracted_text'] }}</pre>
+
+                                        {% else %}
+
+                                            <p>
+                                                No text extracted.
+                                            </p>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </details>
+
+
+                                <!-- Delete Screenshot -->
+                                <form
+                                    action="{{ url_for(
+                                        'delete_image',
+                                        image_id=screenshot['id']
+                                    ) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('Delete this screenshot?');"
+                                >
+
+                                    <button
+                                        type="submit"
+                                        class="delete-button"
+                                    >
+                                        Delete
+                                    </button>
+
+                                </form>
+
+
+                            </div>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+
+            <!-- No Results -->
+            {% else %}
+
+                <div class="empty-state">
+
+
+                    {% if query and mode == 'semantic' %}
+
+                        <h3>
+                            No relevant screenshots found
+                        </h3>
+
+                        <p>
+                            Try describing the screenshot differently,
+                            or use a broader search query.
+                        </p>
+
+
+                    {% elif query %}
+
+                        <h3>
+                            No keyword matches found
+                        </h3>
+
+                        <p>
+                            Try another keyword or switch to
+                            Semantic Search.
+                        </p>
+
+
+                    {% else %}
+
+                        <h3>
+                            Your gallery is empty
+                        </h3>
+
+                        <p>
+                            Upload your first screenshot
+                            to get started.
+                        </p>
+
+                    {% endif %}
+
+
+                </div>
+
+            {% endif %}
+
+
+        </section>
+
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="footer">
+
+        <p>
+            SnapRecall — Your screenshots, remembered.
+        </p>
+
+    </footer>
+
 
 </body>
+
 </html>
