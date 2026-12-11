@@ -4,13 +4,9 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>SnapRecall | Screenshot Memory</title>
+    <title>SnapRecall - Screenshot Memory</title>
 
     <link
         rel="stylesheet"
@@ -20,49 +16,31 @@
 
 <body>
 
-    <!-- Header -->
-    <header class="header">
+    <div class="container">
 
-        <div class="container">
-
+        <!-- Header -->
+        <header>
             <h1>SnapRecall</h1>
-
-            <p>Your personal screenshot memory</p>
-
-        </div>
-
-    </header>
-
-
-    <main class="container">
+            <p>Your personal AI-powered screenshot memory.</p>
+        </header>
 
 
         <!-- Flash Messages -->
         {% with messages = get_flashed_messages() %}
-
             {% if messages %}
-
                 <div class="flash-messages">
-
                     {% for message in messages %}
-
-                        <p class="flash-message">
-                            {{ message }}
-                        </p>
-
+                        <p>{{ message }}</p>
                     {% endfor %}
-
                 </div>
-
             {% endif %}
-
         {% endwith %}
 
 
-        <!-- Upload Screenshot -->
+        <!-- Upload Section -->
         <section class="upload-section">
 
-            <h2>Save a Screenshot</h2>
+            <h2>Upload Screenshot</h2>
 
             <form
                 action="{{ url_for('upload_screenshot') }}"
@@ -83,15 +61,10 @@
 
             </form>
 
-            <p class="help-text">
-                Supported formats: PNG, JPG, JPEG, WEBP.
-                Maximum size: 10 MB.
-            </p>
-
         </section>
 
 
-        <!-- Search Screenshots -->
+        <!-- Search and Filter Section -->
         <section class="search-section">
 
             <h2>Find Your Screenshots</h2>
@@ -105,67 +78,69 @@
                 <input
                     type="text"
                     name="q"
-                    placeholder="Try: Python errors, study plan..."
+                    placeholder="Search your screenshots..."
                     value="{{ query }}"
-                    required
                 >
 
                 <select name="mode">
 
                     <option
                         value="keyword"
-                        {% if mode == 'keyword' %}selected{% endif %}
+                        {% if mode == "keyword" %}selected{% endif %}
                     >
                         Keyword Search
                     </option>
 
                     <option
                         value="semantic"
-                        {% if mode == 'semantic' %}selected{% endif %}
+                        {% if mode == "semantic" %}selected{% endif %}
                     >
-                        Semantic Search
+                        AI Semantic Search
                     </option>
 
                 </select>
+
+
+                <select name="category">
+
+                    <option
+                        value="All"
+                        {% if category == "All" %}selected{% endif %}
+                    >
+                        All Categories
+                    </option>
+
+                    {% for item in categories %}
+
+                        <option
+                            value="{{ item }}"
+                            {% if category == item %}selected{% endif %}
+                        >
+                            {{ item }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
 
                 <button type="submit">
                     Search
                 </button>
 
-                {% if query %}
+
+                {% if query or category != "All" %}
 
                     <a
                         href="{{ url_for('home') }}"
-                        class="clear-search"
+                        class="clear-link"
                     >
-                        Clear
+                        Clear Filters
                     </a>
 
                 {% endif %}
 
             </form>
-
-
-            <!-- Search Information -->
-            {% if query %}
-
-                <p class="search-info">
-
-                    {% if mode == 'semantic' %}
-
-                        Showing the most relevant screenshots for:
-
-                    {% else %}
-
-                        Showing keyword matches for:
-
-                    {% endif %}
-
-                    <strong>{{ query }}</strong>
-
-                </p>
-
-            {% endif %}
 
         </section>
 
@@ -173,70 +148,102 @@
         <!-- Screenshot Gallery -->
         <section class="gallery-section">
 
-            <h2>
+            <h2>Your Screenshot Gallery</h2>
 
-                {% if query %}
-
-                    Search Results
-
-                {% else %}
-
-                    Your Saved Screenshots
-
-                {% endif %}
-
-            </h2>
+            <p class="gallery-count">
+                Showing {{ screenshots|length }} screenshot(s).
+            </p>
 
 
-            <!-- Results Found -->
             {% if screenshots %}
 
-                <div class="screenshot-grid">
+                <div class="gallery">
 
                     {% for screenshot in screenshots %}
 
-                        <article class="screenshot-card">
+                        {% set screenshot_category = screenshot['category'] or 'General' %}
 
+                        <div class="screenshot-card">
 
-                            <!-- Screenshot Image -->
+                            <!-- Clickable Screenshot -->
                             <img
+                                class="gallery-image"
                                 src="{{ url_for(
-                                    'uploaded_image',
+                                    'uploaded_file',
                                     filename=screenshot['filename']
                                 ) }}"
                                 alt="{{ screenshot['original_name'] }}"
-                                class="screenshot-image"
+                                title="Click to enlarge"
+                                tabindex="0"
+                                role="button"
+                                aria-label="Preview {{ screenshot['original_name'] }}"
                             >
 
 
-                            <div class="screenshot-details">
+                            <div class="screenshot-info">
 
-
-                                <!-- Filename -->
                                 <h3>
                                     {{ screenshot['original_name'] }}
                                 </h3>
 
 
-                                <!-- Upload Date -->
-                                <p class="date">
+                                <!-- Category Badge -->
+                                <div class="category-row">
 
-                                    Uploaded:
+                                    <span class="category-badge category-{{ screenshot_category|lower }}">
+                                        {{ screenshot_category }}
+                                    </span>
 
+                                </div>
+
+
+                                <!-- Manual Category Editing -->
+                                <form
+                                    action="{{ url_for(
+                                        'update_category',
+                                        image_id=screenshot['id']
+                                    ) }}"
+                                    method="POST"
+                                    class="category-edit-form"
+                                >
+
+                                    <label>
+                                        Change category
+                                    </label>
+
+                                    <select name="category" required>
+
+                                        {% for item in categories %}
+
+                                            <option
+                                                value="{{ item }}"
+                                                {% if screenshot_category == item %}selected{% endif %}
+                                            >
+                                                {{ item }}
+                                            </option>
+
+                                        {% endfor %}
+
+                                    </select>
+
+                                    <button type="submit" class="update-category-btn">
+                                        Save Category
+                                    </button>
+
+                                </form>
+
+
+                                <p>
+                                    <strong>Uploaded:</strong>
                                     {{ screenshot['uploaded_at'] }}
-
                                 </p>
 
 
-                                <!-- Semantic Similarity Score -->
-                                {% if mode == 'semantic' and screenshot['similarity_score'] is defined %}
+                                {% if 'similarity_score' in screenshot.keys() %}
 
-                                    <p class="similarity-score">
-
-                                        Similarity score:
-
+                                    <p>
+                                        <strong>Similarity Score:</strong>
                                         {{ screenshot['similarity_score'] }}
-
                                     </p>
 
                                 {% endif %}
@@ -245,25 +252,11 @@
                                 <!-- OCR Text -->
                                 <details>
 
-                                    <summary>
-                                        Extracted Text
-                                    </summary>
+                                    <summary>View Extracted Text</summary>
 
-                                    <div class="ocr-text">
-
-                                        {% if screenshot['extracted_text'] %}
-
-                                            <pre>{{ screenshot['extracted_text'] }}</pre>
-
-                                        {% else %}
-
-                                            <p>
-                                                No text extracted.
-                                            </p>
-
-                                        {% endif %}
-
-                                    </div>
+                                    <p>
+                                        {{ screenshot['extracted_text'] or 'No text extracted.' }}
+                                    </p>
 
                                 </details>
 
@@ -275,92 +268,199 @@
                                         image_id=screenshot['id']
                                     ) }}"
                                     method="POST"
-                                    onsubmit="return confirm('Delete this screenshot?');"
+                                    onsubmit="return confirm('Are you sure you want to delete this screenshot?');"
                                 >
 
-                                    <button
-                                        type="submit"
-                                        class="delete-button"
-                                    >
+                                    <button type="submit" class="delete-btn">
                                         Delete
                                     </button>
 
                                 </form>
 
-
                             </div>
 
-                        </article>
+                        </div>
 
                     {% endfor %}
 
                 </div>
 
 
-            <!-- No Results -->
             {% else %}
 
                 <div class="empty-state">
 
+                    {% if query and mode == "semantic" %}
 
-                    {% if query and mode == 'semantic' %}
-
-                        <h3>
-                            No relevant screenshots found
-                        </h3>
+                        <h3>No semantic matches found.</h3>
 
                         <p>
-                            Try describing the screenshot differently,
-                            or use a broader search query.
+                            Try a different query or select another category.
                         </p>
-
 
                     {% elif query %}
 
-                        <h3>
-                            No keyword matches found
-                        </h3>
+                        <h3>No matching screenshots found.</h3>
 
                         <p>
-                            Try another keyword or switch to
-                            Semantic Search.
+                            Try another keyword or clear your filters.
                         </p>
 
+                    {% elif category != "All" %}
+
+                        <h3>No screenshots in this category.</h3>
+
+                        <p>
+                            Try another category or select All Categories.
+                        </p>
 
                     {% else %}
 
-                        <h3>
-                            Your gallery is empty
-                        </h3>
+                        <h3>No screenshots uploaded yet.</h3>
 
                         <p>
-                            Upload your first screenshot
-                            to get started.
+                            Upload your first screenshot to get started.
                         </p>
 
                     {% endif %}
-
 
                 </div>
 
             {% endif %}
 
-
         </section>
 
+    </div>
 
-    </main>
 
+    <!-- Image Preview Modal -->
+    <div
+        id="imageModal"
+        class="image-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Screenshot preview"
+        hidden
+    >
 
-    <!-- Footer -->
-    <footer class="footer">
+        <button
+            type="button"
+            class="modal-close"
+            id="modalClose"
+            aria-label="Close image preview"
+        >
+            &times;
+        </button>
 
-        <p>
-            SnapRecall — Your screenshots, remembered.
+        <div class="modal-content">
+
+            <img
+                id="modalImage"
+                src=""
+                alt="Enlarged screenshot preview"
+            >
+
+            <p id="modalCaption"></p>
+
+        </div>
+
+        <p class="modal-hint">
+            Press ESC or click outside the image to close
         </p>
 
-    </footer>
+    </div>
 
+
+    <!-- Image Preview JavaScript -->
+    <script>
+
+        const modal = document.getElementById("imageModal");
+        const modalImage = document.getElementById("modalImage");
+        const modalCaption = document.getElementById("modalCaption");
+        const closeButton = document.getElementById("modalClose");
+
+        let previouslyFocusedElement = null;
+
+
+        function openImagePreview(image) {
+
+            previouslyFocusedElement = document.activeElement;
+
+            modalImage.src = image.src;
+            modalImage.alt = image.alt;
+
+            modalCaption.textContent = image.alt;
+
+            modal.hidden = false;
+
+            document.body.classList.add("modal-open");
+
+            closeButton.focus();
+        }
+
+
+        function closeImagePreview() {
+
+            if (modal.hidden) {
+                return;
+            }
+
+            modal.hidden = true;
+
+            modalImage.src = "";
+            modalCaption.textContent = "";
+
+            document.body.classList.remove("modal-open");
+
+            if (previouslyFocusedElement) {
+                previouslyFocusedElement.focus();
+            }
+
+        }
+
+
+        document.querySelectorAll(".gallery-image").forEach(image => {
+
+            image.addEventListener("click", () => {
+                openImagePreview(image);
+            });
+
+            image.addEventListener("keydown", event => {
+
+                if (event.key === "Enter" || event.key === " ") {
+
+                    event.preventDefault();
+
+                    openImagePreview(image);
+
+                }
+
+            });
+
+        });
+
+
+        closeButton.addEventListener("click", closeImagePreview);
+
+
+        modal.addEventListener("click", event => {
+
+            if (event.target === modal) {
+                closeImagePreview();
+            }
+
+        });
+
+
+        document.addEventListener("keydown", event => {
+
+            if (event.key === "Escape" && !modal.hidden) {
+                closeImagePreview();
+            }
+
+        });
+
+    </script>
 
 </body>
 

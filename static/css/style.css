@@ -1,4 +1,8 @@
 
+/* ==========================
+   1. Global Styles
+========================== */
+
 * {
     margin: 0;
     padding: 0;
@@ -6,189 +10,589 @@
 }
 
 body {
-    font-family: Arial, sans-serif;
-    background: #f4f6fb;
-    color: #1f2937;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f4f5fb;
+    color: #202338;
+    line-height: 1.6;
+    overflow-x: hidden;
 }
 
+.container {
+    width: min(1200px, 92%);
+    margin: 0 auto;
+    padding: 30px 0 50px;
+}
+
+
+/* ==========================
+   2. Header
+========================== */
+
 header {
-    padding: 24px 8%;
-    background: white;
-    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 30px;
 }
 
 header h1 {
-    color: #4f46e5;
-    margin-bottom: 8px;
-}
-
-main {
-    padding: 40px 8%;
-}
-
-.hero {
-    text-align: center;
-    margin-bottom: 35px;
-}
-
-.hero h2 {
     font-size: 32px;
-    margin-bottom: 12px;
+    font-weight: 750;
+    color: #5145e5;
+    letter-spacing: -1px;
 }
 
-.hero p,
-.hint {
-    color: #6b7280;
-    line-height: 1.6;
+header p {
+    color: #73778b;
+    font-size: 15px;
+    margin-top: 4px;
 }
+
+
+/* ==========================
+   3. Common Sections
+========================== */
 
 .upload-section,
+.search-section,
 .gallery-section {
-    max-width: 1100px;
-    margin: 25px auto;
-    padding: 25px;
-    background: white;
+    background: #ffffff;
+    padding: 24px;
     border-radius: 14px;
+    margin-bottom: 24px;
+    box-shadow: 0 3px 15px rgba(30, 35, 90, 0.05);
 }
 
 .upload-section h2,
+.search-section h2,
 .gallery-section h2 {
-    margin-bottom: 20px;
+    font-size: 20px;
+    font-weight: 650;
+    margin-bottom: 18px;
+    color: #24283d;
+}
+
+
+/* ==========================
+   4. Upload Section
+========================== */
+
+.upload-section form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
 }
 
 input[type="file"] {
-    display: block;
-    margin: 15px 0;
     max-width: 100%;
+    font-size: 14px;
+    color: #555b70;
 }
 
 button {
-    padding: 10px 18px;
     border: none;
-    border-radius: 8px;
-    background: #4f46e5;
+    background: #5948e8;
     color: white;
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
 }
 
 button:hover {
-    opacity: 0.9;
+    background: #4434cc;
+    transform: translateY(-1px);
 }
 
-.hint {
-    margin-top: 12px;
-    font-size: 13px;
+
+/* ==========================
+   5. Search and Filters
+========================== */
+
+.search-form {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 170px 170px auto auto;
+    gap: 12px;
+    align-items: center;
 }
 
-.messages {
-    margin-bottom: 15px;
-    padding: 12px;
-    background: #eef2ff;
+.search-form input,
+.search-form select {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid #dfe1eb;
     border-radius: 8px;
+    background: #ffffff;
+    color: #34384c;
+    font-size: 14px;
+    outline: none;
+}
+
+.search-form input:focus,
+.search-form select:focus {
+    border-color: #6555ed;
+    box-shadow: 0 0 0 3px rgba(101, 85, 237, 0.1);
+}
+
+.search-form button {
+    height: 43px;
+    white-space: nowrap;
+}
+
+.clear-link {
+    color: #5948e8;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.clear-link:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================
+   6. Gallery
+========================== */
+
+.gallery-count {
+    color: #777b8d;
+    font-size: 14px;
+    margin-top: -10px;
+    margin-bottom: 20px;
 }
 
 .gallery {
     display: grid;
-    grid-template-columns: repeat(
-        auto-fill,
-        minmax(220px, 1fr)
-    );
-    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
 }
 
-.image-card {
+
+/* ==========================
+   7. Screenshot Cards
+========================== */
+
+.screenshot-card {
+    min-width: 0;
     overflow: hidden;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
     background: #ffffff;
+    border: 1px solid #e9eaf1;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(30, 35, 90, 0.06);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.image-card img {
+.screenshot-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 20px rgba(30, 35, 90, 0.1);
+}
+
+.screenshot-card img.gallery-image {
+    display: block;
     width: 100%;
-    height: 220px;
+    height: 230px;
     object-fit: contain;
-    background: #f9fafb;
+    background: #f0f1f6;
+    padding: 8px;
+    cursor: zoom-in;
 }
 
-.image-info {
-    padding: 15px;
+.screenshot-card img.gallery-image:focus-visible {
+    outline: 3px solid #5948e8;
+    outline-offset: -3px;
 }
 
-.filename {
-    font-weight: bold;
+
+/* ==========================
+   8. Screenshot Information
+========================== */
+
+.screenshot-info {
+    padding: 16px;
     overflow-wrap: anywhere;
 }
 
-.date {
-    margin: 10px 0;
-    color: #6b7280;
-    font-size: 12px;
+.screenshot-info h3 {
+    font-size: 16px;
+    color: #292d43;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
 }
 
-.delete-button {
-    background: #dc2626;
-}
-
-.empty-state {
-    padding: 30px;
-    text-align: center;
-    color: #6b7280;
-}
-
-footer {
-    padding: 25px;
-    text-align: center;
-    color: #6b7280;
-}
-
-.ocr-result {
-    margin: 15px 0;
-    padding: 12px;
-    background: #f9fafb;
-    border-radius: 8px;
-    border: 1px solid #e5e7eb;
-}
-
-.ocr-result h4 {
-    margin-bottom: 8px;
-    color: #4f46e5;
-}
-
-.ocr-result p {
+.screenshot-info p {
     font-size: 13px;
-    line-height: 1.5;
+    color: #6c7083;
+    margin-bottom: 7px;
+}
+
+.screenshot-info strong {
+    color: #363a50;
+}
+
+.screenshot-info details {
+    margin-top: 14px;
+    padding: 11px;
+    background: #f6f6fb;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.screenshot-info summary {
+    color: #5145e5;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.screenshot-info details p {
+    margin-top: 10px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    max-height: 180px;
+    overflow-y: auto;
 }
 
-.muted {
-    color: #9ca3af;
+
+/* ==========================
+   9. Category Badges
+========================== */
+
+.category-row {
+    margin: 10px 0 14px;
 }
-.search-form {
+
+.category-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.2px;
+}
+
+.category-programming {
+    background: #e8eaff;
+    color: #4545c7;
+}
+
+.category-study {
+    background: #e2f5ed;
+    color: #21845b;
+}
+
+.category-career {
+    background: #fff0dc;
+    color: #b66a12;
+}
+
+.category-projects {
+    background: #f5e8ff;
+    color: #873db3;
+}
+
+.category-general {
+    background: #edf0f4;
+    color: #596273;
+}
+
+
+/* ==========================
+   10. Manual Category Editing
+========================== */
+
+.category-edit-form {
     display: flex;
-    gap: 10px;
-    margin-bottom: 25px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 9px;
+    margin: 15px 0;
+    padding: 13px;
+    background: #f8f8fc;
+    border: 1px solid #e9eaf1;
+    border-radius: 9px;
 }
 
-.search-form input {
-    flex: 1;
-    min-width: 200px;
-    padding: 12px;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    font-size: 15px;
+.category-edit-form label {
+    font-size: 12px;
+    font-weight: 650;
+    color: #4c5064;
 }
 
-.clear-search {
-    display: inline-flex;
-    align-items: center;
-    padding: 10px 14px;
-    color: #4f46e5;
-    text-decoration: none;
+.category-edit-form select {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid #dfe1eb;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #34384c;
+    font-size: 13px;
+    outline: none;
 }
 
-.search-status {
+.category-edit-form select:focus {
+    border-color: #6555ed;
+}
+
+.category-edit-form button.update-category-btn {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 13px;
+}
+
+
+/* ==========================
+   11. Delete Button
+========================== */
+
+.screenshot-info form button.delete-btn {
+    background: #e54858;
+    padding: 8px 16px;
+    font-size: 13px;
+}
+
+.screenshot-info form button.delete-btn:hover {
+    background: #c83243;
+}
+
+
+/* ==========================
+   12. Empty State
+========================== */
+
+.empty-state {
+    padding: 45px 20px;
+    text-align: center;
+    background: #f8f8fc;
+    border: 1px dashed #d9daea;
+    border-radius: 12px;
+}
+
+.empty-state h3 {
+    color: #363a50;
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+.empty-state p {
+    color: #777b8d;
+    font-size: 14px;
+}
+
+
+/* ==========================
+   13. Flash Messages
+========================== */
+
+.flash-messages {
     margin-bottom: 20px;
-    color: #6b7280;
+}
+
+.flash-messages p {
+    background: #eaf8ef;
+    color: #247443;
+    border: 1px solid #c9ead4;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+
+/* ==========================
+   14. Image Preview Modal
+========================== */
+
+.image-modal[hidden] {
+    display: none;
+}
+
+.image-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 60px 25px 35px;
+
+    background: rgba(10, 12, 25, 0.94);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+.modal-content img {
+    display: block;
+    max-width: 90%;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+
+.modal-content p {
+    color: #ffffff;
+    font-size: 14px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    max-width: 90%;
+}
+
+.modal-close {
+    position: absolute;
+    top: 18px;
+    right: 28px;
+
+    width: 45px;
+    height: 45px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.modal-close:hover {
+    background: #e54858;
+    transform: none;
+}
+
+.modal-hint {
+    position: absolute;
+    bottom: 15px;
+    color: #c8c9d4;
+    font-size: 12px;
+    text-align: center;
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+
+
+/* ==========================
+   15. Tablet Responsive
+========================== */
+
+@media (max-width: 950px) {
+
+    .gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .search-form {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .search-form input {
+        grid-column: 1 / -1;
+    }
+
+    .search-form button,
+    .clear-link {
+        justify-self: start;
+    }
+
+    .modal-content img {
+        max-width: 95%;
+        max-height: 78vh;
+    }
+}
+
+
+/* ==========================
+   16. Mobile Responsive
+========================== */
+
+@media (max-width: 600px) {
+
+    .container {
+        width: 94%;
+        padding-top: 20px;
+    }
+
+    header h1 {
+        font-size: 27px;
+    }
+
+    .upload-section,
+    .search-section,
+    .gallery-section {
+        padding: 17px;
+        margin-bottom: 18px;
+    }
+
+    .search-form {
+        grid-template-columns: 1fr;
+    }
+
+    .search-form input {
+        grid-column: auto;
+    }
+
+    .search-form button {
+        width: 100%;
+    }
+
+    .gallery {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .screenshot-card img.gallery-image {
+        height: 250px;
+    }
+
+    .upload-section form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .upload-section form button {
+        width: 100%;
+    }
+
+    .image-modal {
+        padding: 65px 12px 45px;
+    }
+
+    .modal-content img {
+        max-width: 100%;
+        max-height: 75vh;
+    }
+
+    .modal-close {
+        top: 12px;
+        right: 14px;
+    }
 }

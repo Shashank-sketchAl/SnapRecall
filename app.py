@@ -1,6 +1,6 @@
 
-from pathlib import Path
-from uuid import uuid4
+import os
+import uuid
 
 from flask import (
     Flask,
@@ -11,12 +11,12 @@ from flask import (
     flash,
     send_from_directory,
 )
-
 from werkzeug.utils import secure_filename
 
 from ml.ocr_engine import extract_text
 from ml.text_embedding import generate_embedding
 from ml.semantic_search import semantic_search
+from ml.category_classifier import classify_screenshot
 
 from database.db import (
     initialize_database,
@@ -26,49 +26,67 @@ from database.db import (
     delete_screenshot,
     search_screenshots,
     save_embedding,
+    update_screenshot_category,
 )
 
 
-# --------------------------------------------------
-# Flask application configuration
-# --------------------------------------------------
-
 app = Flask(__name__)
 
-BASE_DIR = Path(__file__).resolve().parent
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "snaprecall-development-key"
+)
 
-UPLOAD_FOLDER = BASE_DIR / "uploads" / "screenshots"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
-app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
-app.secret_key = "change-this-development-key"
+UPLOAD_FOLDER = os.path.join(
+    BASE_DIR,
+    "uploads",
+    "screenshots"
+)
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
-UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+CATEGORIES = {
+    "All",
+    "Programming",
+    "Study",
+    "Career",
+    "Projects",
+    "General",
+}
 
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
-# --------------------------------------------------
-# Helper function
-# --------------------------------------------------
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
 
 def allowed_file(filename):
     return (
         "." in filename
-        and filename.rsplit(".", 1)[1].lower()
-        in ALLOWED_EXTENSIONS
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
     )
 
 
-# --------------------------------------------------
-# Homepage and search
-# --------------------------------------------------
+# ==========================
+# Home and Search
+# ==========================
 
 @app.route("/")
 def home():
+
     query = request.args.get("q", "").strip()
     mode = request.args.get("mode", "keyword")
+    category = request.args.get("category", "All")
 
+    if mode not in {"keyword", "semantic"}:
+        mode = "keyword"
+
+    if category not in CATEGORIES:
+        category = "All"
+
+    # Search screenshots
     if query and mode == "semantic":
         screenshots = semantic_search(query)
 
@@ -78,168 +96,208 @@ def home():
     else:
         screenshots = get_all_screenshots()
 
+    # Apply category filtering
+    if category != "All":
+        screenshots = [
+            screenshot
+            for screenshot in screenshots
+            if (screenshot["category"] or "General") == category
+        ]
+
     return render_template(
         "index.html",
         screenshots=screenshots,
         query=query,
         mode=mode,
+        category=category,
+        categories=sorted(CATEGORIES - {"All"}),
     )
 
 
-# --------------------------------------------------
-# Upload screenshot, extract text, and generate embedding
-# --------------------------------------------------
+# ==========================
+# Upload Screenshot
+# ==========================
 
 @app.route("/upload", methods=["POST"])
 def upload_screenshot():
 
-    file = request.files.get("screenshot")
-
-    # Check whether a file was selected
-    if not file or file.filename == "":
-        flash("Please select an image first.")
+    if "screenshot" not in request.files:
+        flash("No file selected.")
         return redirect(url_for("home"))
 
-    # Secure the original filename
+    file = request.files["screenshot"]
+
+    if file.filename == "":
+        flash("Please select a screenshot.")
+        return redirect(url_for("home"))
+
+    if not allowed_file(file.filename):
+        flash("Unsupported file type. Please upload PNG, JPG, JPEG or WEBP.")
+        return redirect(url_for("home"))
+
     original_name = secure_filename(file.filename)
 
-    if not original_name:
-        flash("Invalid filename.")
-        return redirect(url_for("home"))
-
-    # Validate file extension
-    if not allowed_file(original_name):
-        flash("Please upload PNG, JPG, JPEG, or WEBP images.")
-        return redirect(url_for("home"))
-
-    # Generate a unique filename
     extension = original_name.rsplit(".", 1)[1].lower()
+    unique_filename = f"{uuid.uuid4().hex}.{extension}"
 
-    unique_filename = f"{uuid4().hex}.{extension}"
+    file_path = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        unique_filename
+    )
 
-    save_path = UPLOAD_FOLDER / unique_filename
+    file.save(file_path)
 
-    # Save screenshot locally
-    file.save(save_path)
-
-    # --------------------------------------------------
-    # OCR: Extract text from screenshot
-    # --------------------------------------------------
-
+    # OCR
     try:
-        extracted_text = extract_text(save_path)
+        extracted_text = extract_text(file_path)
         ocr_status = "completed"
 
     except Exception as error:
-        print(f"OCR failed: {error}")
-
+        print(f"OCR error: {error}")
         extracted_text = ""
         ocr_status = "failed"
 
-    # --------------------------------------------------
-    # Store screenshot details in SQLite
-    # --------------------------------------------------
+    # Automatic category classification
+    classification_text = f"{original_name}\n{extracted_text}"
 
     try:
-        add_screenshot(
-            unique_filename,
-            original_name,
-            extracted_text,
-            ocr_status,
-        )
+        category = classify_screenshot(classification_text)
 
-    except Exception:
-        # Remove saved image if database insertion fails
-        save_path.unlink(missing_ok=True)
-        raise
+        if category not in CATEGORIES - {"All"}:
+            category = "General"
 
-    # --------------------------------------------------
-    # Generate embedding for semantic search
-    # --------------------------------------------------
+    except Exception as error:
+        print(f"Category classification error: {error}")
+        category = "General"
 
-    embedding_text = f"{original_name}\n{extracted_text}"
+    # Save screenshot in database
+    add_screenshot(
+        unique_filename,
+        original_name,
+        extracted_text,
+        ocr_status,
+        category
+    )
 
+    # Generate semantic embedding
     try:
+        embedding_text = f"{original_name}\n{extracted_text}"
         embedding = generate_embedding(embedding_text)
 
         if embedding is not None:
             save_embedding(
                 unique_filename,
-                embedding.tolist(),
+                embedding.tolist()
             )
 
     except Exception as error:
-        # Upload should still succeed if embedding fails
-        print(f"Embedding generation failed: {error}")
+        print(f"Embedding generation error: {error}")
 
-    # --------------------------------------------------
-    # Show upload result
-    # --------------------------------------------------
-
-    if ocr_status == "completed":
-        flash("Screenshot uploaded and text extracted!")
-
-    else:
-        flash("Screenshot uploaded, but OCR could not read it.")
+    flash(
+        f"Screenshot uploaded successfully! Category: {category}"
+    )
 
     return redirect(url_for("home"))
 
 
-# --------------------------------------------------
-# Display uploaded images
-# --------------------------------------------------
+# ==========================
+# Manual Category Update
+# ==========================
+
+@app.route("/update-category/<int:image_id>", methods=["POST"])
+def update_category(image_id):
+
+    new_category = request.form.get("category", "").strip()
+
+    allowed_categories = CATEGORIES - {"All"}
+
+    # Validate submitted category
+    if new_category not in allowed_categories:
+        flash("Invalid category selected.")
+        return redirect(url_for("home"))
+
+    # Check whether screenshot exists
+    screenshot = get_screenshot_by_id(image_id)
+
+    if not screenshot:
+        flash("Screenshot not found.")
+        return redirect(url_for("home"))
+
+    # Update category in database
+    updated = update_screenshot_category(
+        image_id,
+        new_category
+    )
+
+    if updated:
+        flash(
+            f"Category successfully changed to {new_category}."
+        )
+    else:
+        flash("Unable to update category.")
+
+    return redirect(url_for("home"))
+
+
+# ==========================
+# Display Uploaded Images
+# ==========================
 
 @app.route("/images/<filename>")
-def uploaded_image(filename):
+def uploaded_file(filename):
 
     return send_from_directory(
         app.config["UPLOAD_FOLDER"],
-        filename,
+        filename
     )
 
 
-# --------------------------------------------------
-# Delete screenshot
-# --------------------------------------------------
+# ==========================
+# Delete Screenshot
+# ==========================
 
 @app.route("/delete/<int:image_id>", methods=["POST"])
 def delete_image(image_id):
 
     screenshot = get_screenshot_by_id(image_id)
 
-    if screenshot is None:
+    if screenshot:
+
+        filename = screenshot["filename"]
+
+        file_path = os.path.join(
+            app.config["UPLOAD_FOLDER"],
+            filename
+        )
+
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
+        delete_screenshot(image_id)
+
+        flash("Screenshot deleted successfully.")
+
+    else:
         flash("Screenshot not found.")
-        return redirect(url_for("home"))
-
-    image_path = UPLOAD_FOLDER / screenshot["filename"]
-
-    # Delete database record
-    delete_screenshot(image_id)
-
-    # Delete image file
-    if image_path.is_file():
-        image_path.unlink()
-
-    flash("Screenshot deleted.")
 
     return redirect(url_for("home"))
 
 
-# --------------------------------------------------
-# Handle file size error
-# --------------------------------------------------
+# ==========================
+# File Size Error
+# ==========================
 
 @app.errorhandler(413)
 def file_too_large(error):
 
-    flash("Image is too large. Maximum size is 10 MB.")
+    flash("File is too large. Maximum upload size is 10 MB.")
 
     return redirect(url_for("home"))
 
 
-# --------------------------------------------------
-# Start application
-# --------------------------------------------------
+# ==========================
+# Run Application
+# ==========================
 
 if __name__ == "__main__":
 
