@@ -1,5 +1,7 @@
 
+import hmac
 import os
+import secrets
 import uuid
 
 from flask import (
@@ -10,8 +12,11 @@ from flask import (
     url_for,
     flash,
     send_from_directory,
+    session,
+    abort,
+    Response,
 )
-from werkzeug.utils import secure_filename
+from PIL import Image
 
 from ml.ocr_engine import extract_text
 from ml.text_embedding import generate_embedding
@@ -32,10 +37,8 @@ from database.db import (
 
 app = Flask(__name__)
 
-app.secret_key = os.environ.get(
-    "SECRET_KEY",
-    "snaprecall-development-key"
-)
+# Random per run unless SECRET_KEY is set. Never a public default.
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -46,6 +49,9 @@ UPLOAD_FOLDER = os.path.join(
 )
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+ALLOWED_FORMATS = {"PNG", "JPEG", "WEBP"}
+MAX_PIXELS = 40_000_000
+PASSWORD = os.environ.get("SNAPRECALL_PASSWORD")
 
 CATEGORIES = {
     "All",
@@ -59,7 +65,66 @@ CATEGORIES = {
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
+# Reject other Host headers (blocks DNS rebinding). Needs Flask 3.1+.
+app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1"]
+app.config["SESSION_COOKIE_SAMESITE"] = "Strict"
+
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+
+def csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return session["csrf_token"]
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+@app.before_request
+def protect_request():
+    if PASSWORD:
+        auth = request.authorization
+        given = (auth.password or "") if auth else ""
+        if not hmac.compare_digest(given.encode(), PASSWORD.encode()):
+            return Response(
+                "Login required.", 401,
+                {"WWW-Authenticate": 'Basic realm="SnapRecall"'},
+            )
+
+    if request.method == "POST":
+        sent = request.form.get("csrf_token", "")
+        expected = session.get("csrf_token", "")
+        if not expected or not hmac.compare_digest(sent.encode(), expected.encode()):
+            abort(400, "Invalid or missing CSRF token. Reload the page.")
+
+
+@app.after_request
+def security_headers(response):
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def is_real_image(stream):
+    """Check the file content, not only its name."""
+    try:
+        with Image.open(stream) as image:
+            if image.format not in ALLOWED_FORMATS:
+                return False
+            if image.width * image.height > MAX_PIXELS:
+                return False
+            image.verify()
+        return True
+    except Exception:
+        return False
+    finally:
+        stream.seek(0)
 
 
 def allowed_file(filename):
@@ -88,7 +153,7 @@ def home():
 
     # Search screenshots
     if query and mode == "semantic":
-        screenshots = semantic_search(query)
+        screenshots = semantic_search(query, category)
 
     elif query:
         screenshots = search_screenshots(query)
@@ -135,9 +200,15 @@ def upload_screenshot():
         flash("Unsupported file type. Please upload PNG, JPG, JPEG or WEBP.")
         return redirect(url_for("home"))
 
-    original_name = secure_filename(file.filename)
+    if not is_real_image(file.stream):
+        flash("That file is not a valid image, or it is too large.")
+        return redirect(url_for("home"))
 
-    extension = original_name.rsplit(".", 1)[1].lower()
+    # Display name only. The name on disk is random, so non-English
+    # names can be kept safely (Jinja escapes them).
+    original_name = os.path.basename(file.filename.replace("\\", "/"))[-200:]
+
+    extension = file.filename.rsplit(".", 1)[1].lower()
     unique_filename = f"{uuid.uuid4().hex}.{extension}"
 
     file_path = os.path.join(
@@ -303,4 +374,7 @@ if __name__ == "__main__":
 
     initialize_database()
 
-    app.run(debug=True)
+    app.run(
+        host="127.0.0.1",
+        debug=os.environ.get("FLASK_DEBUG") == "1",
+    )

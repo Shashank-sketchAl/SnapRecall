@@ -19,7 +19,7 @@ MAX_RESULTS = 5
 # Semantic search
 # --------------------------------------------------
 
-def semantic_search(query):
+def semantic_search(query, category="All"):
 
     # Validate query
     if not query or not query.strip():
@@ -38,6 +38,9 @@ def semantic_search(query):
 
     # Compare query with every stored screenshot
     for screenshot in screenshots:
+
+        if category != "All" and (screenshot["category"] or "General") != category:
+            continue
 
         try:
 
