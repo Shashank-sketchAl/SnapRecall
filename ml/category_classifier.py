@@ -26,6 +26,9 @@ CATEGORY_DESCRIPTIONS = {
 }
 
 
+# Below this similarity, a screenshot goes to General
+MIN_CATEGORY_SCORE = 0.25
+
 _category_embeddings = None
 
 
@@ -57,18 +60,18 @@ def classify_screenshot(text):
     if screenshot_embedding is None:
         return "General"
 
-    category_embeddings = get_category_embeddings()
-
     best_category = "General"
-    best_score = float("-inf")
+    best_score = MIN_CATEGORY_SCORE
 
-    for category, category_embedding in category_embeddings.items():
+    for category, category_embedding in get_category_embeddings().items():
 
-        score = float(
-            screenshot_embedding @ category_embedding
-        )
+        # General is the fallback, so it does not compete
+        if category == "General":
+            continue
 
-        if score > best_score:
+        score = float(screenshot_embedding @ category_embedding)
+
+        if score >= best_score:
             best_score = score
             best_category = category
 
